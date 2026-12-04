@@ -11,10 +11,16 @@ Currently, there are three packages here:
 
 ## Running the tool
 
-The example tool can be built and run with gradle:
+Use JDK 11 or newer and the checked-in Gradle wrapper. To build and run the standalone tests:
 
 ```shell
-./gradlew run <kotlin files>
+./gradlew build
+```
+
+To run the example tool on a Kotlin file (the tool updates the file in place):
+
+```shell
+./gradlew :core:run --args='/absolute/path/to/Example.kt'
 ```
 
 ## License

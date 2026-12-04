@@ -14,4 +14,4 @@
  * limitations under the License.
  */
 
-plugins { kotlin("jvm") version "1.6.21" }
+plugins { kotlin("jvm") version "2.2.0" }

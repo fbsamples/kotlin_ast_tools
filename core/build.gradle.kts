@@ -25,10 +25,17 @@ dependencies {
   implementation(platform("org.jetbrains.kotlin:kotlin-bom"))
   implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
   implementation("com.google.guava:guava:31.0.1-jre")
-  implementation("org.jetbrains.kotlin:kotlin-compiler")
+  implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable")
   testImplementation("org.assertj:assertj-core:2.9.0")
   testImplementation("org.jetbrains.kotlin:kotlin-test")
   testImplementation("org.jetbrains.kotlin:kotlin-test-junit")
 }
+
+sourceSets.named("main") {
+  // The standalone build pins Kotlin 2.2 and does not include Editus dependencies.
+  java.exclude("**/compilercompat/2.4.21/**", "**/aelements/mods/**")
+}
+
+sourceSets.named("test") { java.exclude("**/aelements/mods/**") }
 
 application { mainClass.set("com.facebook.kotlin.postconversion.PostConversionExamples") }
