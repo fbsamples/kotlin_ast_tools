@@ -29,6 +29,23 @@ To run the example tool on a Kotlin file (the tool updates the file in place):
 ./gradlew :core:run --args='/absolute/path/to/Example.kt'
 ```
 
+## Matching multiline Kotlin properties
+
+Use `parseTemplateWithVariables<KtProperty>` for a property declaration, even when it spans multiple lines. Annotations written in the template must be present on the property. Use `#type#?` to require a nullable property type and capture the type without the trailing `?`.
+
+```kotlin
+val matcher = PsiAstTemplateParser().parseTemplateWithVariables<KtProperty>(
+    """
+    @JvmField
+    @Inject
+    var #property#: #type#? = null
+    """.trimIndent(),
+)
+val updated = file.replaceAllWithVariables(matcher) { match ->
+    "@Inject lateinit var ${match.psiElement.name}: ${match["type"]}"
+}
+```
+
 ## License
 
 Apache License 2.0

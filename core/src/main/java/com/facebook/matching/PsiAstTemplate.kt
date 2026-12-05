@@ -50,10 +50,12 @@ import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtIsExpression
 import org.jetbrains.kotlin.psi.KtLambdaArgument
 import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtPostfixExpression
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
+import org.jetbrains.kotlin.psi.KtTypeElement
 import org.jetbrains.kotlin.psi.KtTypeProjection
 import org.jetbrains.kotlin.psi.KtTypeReference
 import org.jetbrains.kotlin.psi.KtUnaryExpression
@@ -108,6 +110,12 @@ class PsiAstTemplate(variables: List<Variable> = listOf()) {
                 }
               }
               .apply {
+                if (node.annotationEntries.isNotEmpty()) {
+                  val requiredAnnotations = node.annotationEntries.map { it.text }.toSet()
+                  addChildMatcher { property ->
+                    property.annotationEntries.map { it.text }.containsAll(requiredAnnotations)
+                  }
+                }
                 node.typeReference?.let { typeReference ->
                   addChildMatcher(
                       transform = { it.typeReference },
@@ -317,10 +325,21 @@ class PsiAstTemplate(variables: List<Variable> = listOf()) {
             )
           }
       // for example "Bar" in `val bar: Bar`
-      is KtTypeReference ->
+      is KtTypeReference -> {
+        val innerType = (node.typeElement as? KtNullableType)?.innerType
+        if (innerType != null && isVarName(innerType.text)) {
+          match<KtTypeReference>().apply {
+            addChildMatcher(
+                transform = { (it.typeElement as? KtNullableType)?.innerType },
+                matcher = loadIfVariableOr(innerType.text) { match<KtTypeElement>() },
+            )
+          }
+        } else {
           loadIfVariableOr(node.text) {
             match<KtTypeReference>().apply { addChildMatcher { it.text == node.text } }
           }
+        }
+      }
       else -> error("unsupported: ${node.javaClass}")
     }
         as PsiAstMatcher<T>

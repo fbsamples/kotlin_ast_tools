@@ -111,6 +111,49 @@ class PsiAstTemplateTest {
   }
 
   @Test
+  fun `multiline property template captures a nullable type and requires its annotations`() {
+    val source =
+        KotlinParserUtil.parseAsFile(
+            """
+            |class Downloads {
+            |  private var otherField: String? = null
+            |  @JvmField
+            |  @Inject
+            |  var fileDownloader: FileDownloader? = null
+            |  @Inject
+            |  var otherDownloader: FileDownloader? = null
+            |  @JvmField
+            |  @Inject
+            |  var nonNullable: FileDownloader = null
+            |}
+            """
+                .trimMargin(),
+        )
+    val matcher =
+        PsiAstTemplateParser()
+            .parseTemplateWithVariables<KtProperty>(
+                """
+                |@JvmField
+                |@Inject
+                |var #property#: #type#? = null
+                """
+                    .trimMargin(),
+            )
+
+    val match = matcher.findAllWithVariables(source).single()
+    assertThat(match.psiElement.name).isEqualTo("fileDownloader")
+    assertThat(match["type"]).isEqualTo("FileDownloader")
+
+    val result =
+        source.replaceAllWithVariables(matcher) {
+          "@Inject lateinit var ${it.psiElement.name}: ${it["type"]}"
+        }
+    assertThat(result.text).contains("@Inject lateinit var fileDownloader: FileDownloader")
+    assertThat(result.text).contains("var otherDownloader: FileDownloader? = null")
+    assertThat(result.text).contains("var nonNullable: FileDownloader = null")
+  }
+
+  @Test
   fun `match on property type`() {
     val ktFile =
         KotlinParserUtil.parseAsFile(
