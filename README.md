@@ -9,6 +9,12 @@ Currently, there are three packages here:
 2. `com.facebook.matching` containing a helper class to allow simple and readable refactors to a Kotlin file
 3. `com.facebook.kotlin.postconversion` containing a few examples of common cleanups of newly converted Kotlin files, and a simple command line tool to run them.
 
+## Resolving types across files
+
+`KotlinParserUtil.parseAsFile` builds a syntax tree. Parsing another file or setting a project override with `ProjectHelper` does not, by itself, resolve symbols or infer expression types.
+
+For cross-file types, analyze the sources together in a module with its classpath, using the analysis APIs for your Kotlin compiler version. Supply that analysis to `PsiAstTemplateParser` through a `Resolver`. The resolver must analyze the same PSI elements that the matcher receives. For a template constraint such as `#receiver{type=example.DownloadService}#.download()`, the parser calls `resolveToFullyQualifiedTypeAndSupertypes`, so the constraint also matches subtypes. Return `null` when a type cannot be resolved. See [`PsiAstTemplateParserTest`](core/src/test/java/com/facebook/matching/PsiAstTemplateParserTest.kt) for an example of passing a resolver to the parser. The standalone sample does not configure compiler analysis for you.
+
 ## Running the tool
 
 Use JDK 11 or newer and the checked-in Gradle wrapper. To build and run the standalone tests:
